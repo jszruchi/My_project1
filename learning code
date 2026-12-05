@@ -1,0 +1,117 @@
+from configparser import ConfigParser
+import mysql.connector
+import pandas as pd
+import streamlit as st
+import matplotlib.pyplot as plt
+
+file = r"C:\Users\ruchi.juyal\myfile\monthly_report.csv"
+file1 = r"C:\Users\ruchi.juyal\myfile\file1.csv"
+txt_file = r"C:\Users\ruchi.juyal\myfile\monthly_report.txt"
+txt_col = r"C:\Users\ruchi.juyal\myfile\col.txt"
+
+p = ConfigParser()
+p.read("database.ini")
+print(p["mysql"]["database"])
+
+conn = mysql.connector.connect(
+    host = p["mysql"]["host"],
+    port = p["mysql"]["port"],
+    user = p["mysql"]["user"],
+    password = p["mysql"]["password"],
+    database = p["mysql"]["database"],
+)
+
+cur = conn.cursor()
+start = '2026-11-01'
+end = '2026-12-01'
+
+query = """
+SELECT *
+FROM cases
+WHERE organisation = 'Bupa'
+  AND dateCreated >= %s
+  AND dateCreated <  %s
+"""
+
+cur.execute(query, (start, end))
+df = pd.DataFrame(cur.fetchall(), columns= cur.column_names)
+df.to_csv(file, index=0)
+
+#what are the columns
+col = df.columns
+with open(txt_col, 'w') as f:
+    f.write(f"{col}")
+
+#how many cases are created
+case_created = len(df)
+
+    
+
+#how many cases assessed
+df_case_assessed = df[df["caseStatus"] != "CASE_ABANDONED"]
+case_assessed = len(df_case_assessed)
+
+
+
+#how many discharge cases
+df_case_overall_discharge = df[
+    df["mgmtOutcomeLatest"].str.contains(
+        "discharge|no further|xxx",
+        case=False,
+        na=False,
+        regex=True
+    )
+]
+case_overall_discharge = len(df_case_overall_discharge)
+df_case_overall_discharge.to_csv(file1, index=False)
+dis_perc = (case_overall_discharge * 100)/case_assessed
+
+
+#bars
+plt.bar(["Created", "Assessed"], [case_created, case_assessed])
+plt.title(f"Bupa cases: {start} to {end}")
+plt.savefig("bupa_cases.png")
+
+
+#dashboard
+
+#st.title("Bupa Monthly Report")
+#st.caption(f"{start} to {end}")
+
+#st.metric("Case created", case_created)
+#st.metric("Case assessed", case_assessed)
+#st.metric("Discharge %", f"{dis_perc:.1f}%")
+
+st.set_page_config(page_title="Bupa Report", layout="wide")   # must be the first st. line
+
+st.title("Bupa Monthly Report")
+st.caption(f"{start} to {end}")
+
+tab1, tab2 = st.tabs(["📊 Overview", "📋 Data"])
+
+with tab1:
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Case created", case_created, border=True)
+    c2.metric("Case assessed", case_assessed, border=True)
+    c3.metric("Discharge %", f"{dis_perc:.1f}%", border=True)
+    
+
+with tab2:
+    st.dataframe(df)
+
+#run command- streamlit run step1.py
+
+#updating text file
+with open(txt_file, 'w') as t:
+    t.write(f"Bupa Monthly Report--\n\n")
+    t.write(f"Total case created: {case_created}\n")
+    t.write(f"Total cases assessed: {case_assessed}\n")
+    t.write(f"Total discharge cases: {case_overall_discharge}\n")
+    t.write(f"Discharge Percentage: {dis_perc} %\n")
+
+
+
+
+
+cur.close()
+conn.close()
