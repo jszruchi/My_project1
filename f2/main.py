@@ -90,5 +90,25 @@ for i, j in zip(months_t, names_t):
 joined = []
 
 for i, j in zip(months_t, names_t):
-    joined.append
+    if pd.isna(i) == True:
+        joined.append(j)
+    else:
+        joined.append(i+"_"+j)
+print(joined)
 
+new_cols = []
+names = raw.iloc[14,1:]
+for i, j in zip(monthsf, names):
+    if pd.isna(i) == True:
+        new_cols.append(j)
+    else:
+        new_cols.append(i+"_"+j)
+
+print(new_cols)
+
+print(len(d2.columns)== len(new_cols))
+
+d3 = d2.copy()
+d3.columns = new_cols
+print(d3.head(3))
+print(d2.columns)
