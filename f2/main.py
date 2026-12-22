@@ -61,3 +61,34 @@ print(monthsf.to_list())
 print(monthsf.isna().sum())
 monthsb = months.bfill()
 print(monthsb.head().to_list())
+
+
+#Activity 6
+
+names_t = ['Code', 'Total', 'Within']
+print(names_t)
+print(len(names_t))
+
+basket = []
+basket.append("Apr")
+print(basket)
+
+for i in names_t:
+    print(i)
+
+upper = []
+for i in names_t:
+    upper.append(i.upper())
+print(upper)
+    
+
+months_t = [None, "Apr", "Apr"]
+
+for i, j in zip(months_t, names_t):
+    print(f"{i} {j}")
+
+joined = []
+
+for i, j in zip(months_t, names_t):
+    joined.append
+
